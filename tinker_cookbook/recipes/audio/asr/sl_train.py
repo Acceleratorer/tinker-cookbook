@@ -40,6 +40,7 @@ from tinker_cookbook.recipes.audio.asr.env import (
 )
 from tinker_cookbook.supervised import train
 from tinker_cookbook.utils.lr_scheduling import LRSchedule
+from tinker_cookbook.utils.session_naming import default_cookbook_session_name
 
 
 @chz.chz
@@ -58,8 +59,7 @@ class Config:
     max_length: int = 8192
     seed: int = 0  # data selection + epoch shuffling
 
-    # Training. hyperparam_utils.get_lr has no TML entry, so the peak LR is
-    # hand-picked (LoRA wants ~10x the full-FT LR).
+    # Training. The peak LR is hand-picked for this task.
     num_epochs: int = 5
     max_steps: int | None = None
     batch_size: int = 8
@@ -76,6 +76,9 @@ class Config:
     # Logging
     wandb_project: str | None = None
     wandb_name: str | None = None
+    # Display name for the Tinker session; defaults to wandb_name when set, otherwise a
+    # default name based on the recipe is used.
+    session_name: str | None = None
 
 
 def cli_main(cfg: Config) -> None:
@@ -119,6 +122,8 @@ def cli_main(cfg: Config) -> None:
         eval_every=cfg.eval_every,
         wandb_project=cfg.wandb_project,
         wandb_name=cfg.wandb_name,
+        session_name=cfg.session_name
+        or default_cookbook_session_name("audio-asr-sl", wandb_name=cfg.wandb_name),
     )
     asyncio.run(train.main(train_config))
 
